@@ -683,5 +683,129 @@ body.edit #edbar{display:flex}
   apply();
 })();
 </script>
+<!-- ===== PAYSAGE FORCÉ (téléphone) : à coller juste avant </body>, APRÈS le bloc du mode édition ===== -->
+<style>
+html.fl body{position:fixed;top:0;left:0;transform-origin:0 0;overflow:hidden}
+html.fl #app{flex-direction:row;padding:10px calc(12px + env(safe-area-inset-bottom,0px)) 10px calc(12px + env(safe-area-inset-top,0px))}
+html.fl #dock{width:92px;flex-direction:column}
+html.fl #dock .stack{flex-direction:column}
+html.fl #dash{grid-template-columns:1.35fr 1fr}
+html.fl #clock{font-size:clamp(34px,calc(var(--vh,1px)*9),60px)}
+html.fl #temp{font-size:clamp(28px,calc(var(--vh,1px)*7),44px)}
+html.fl #panel{max-height:calc(var(--vh,1px)*88)}
+html.fl.cp #dock{width:78px}
+html.fl.cp .ic{width:54px;height:54px;font-size:26px}
+html.fl.cp .app .ic{width:70px;height:70px}
+</style>
+<script>
+(function(){
+  var R=document.documentElement,B=document.body;
+  if(!S.land)S.land='1';
+  var phone=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=700;
+  window.FL=false;
+
+  function flMap(){
+    if(!window.NV||!NV.map)return;
+    ['dragging','touchZoom','doubleClickZoom'].forEach(function(k){
+      var h=NV.map[k];if(!h)return;
+      if(window.FL)h.disable();else h.enable();
+    });
+    setTimeout(function(){try{NV.map.invalidateSize()}catch(e){}},80);
+  }
+  function fl(){
+    var on=phone&&S.land!=='0'&&innerHeight>innerWidth;
+    window.FL=on;R.classList.toggle('fl',on);
+    if(on){
+      var w=innerHeight,h=innerWidth;
+      B.style.width=w+'px';B.style.height=h+'px';
+      B.style.transform='translateX('+h+'px) rotate(90deg)';
+      R.style.setProperty('--vh',(h/100)+'px');
+      R.classList.toggle('cp',h<=380);
+    }else{
+      B.style.width=B.style.height=B.style.transform='';
+      R.style.removeProperty('--vh');R.classList.remove('cp');
+    }
+    flMap();
+  }
+  addEventListener('resize',fl);
+  addEventListener('orientationchange',function(){setTimeout(fl,250)});
+
+  // La carte (Leaflet) est recréée au besoin : on réapplique le réglage
+  var _im=initNavMap;initNavMap=function(){_im();flMap()};
+
+  // Verrou natif quand c'est possible (Android / plein écran)
+  var _st=start;start=function(){_st();try{screen.orientation.lock('landscape').catch(function(){})}catch(e){}setTimeout(fl,400)};
+
+  // Défilement au doigt : le navigateur ne tourne pas les gestes, on le fait nous-mêmes
+  function scr(n){
+    for(;n&&n!==B;n=n.parentElement){
+      var c=getComputedStyle(n);
+      if((/(auto|scroll)/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1)||(/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1))return n;
+    }
+    return null;
+  }
+  var ts=null;
+  document.addEventListener('touchstart',function(e){
+    ts=null;
+    if(!window.FL||B.classList.contains('edit')||e.touches.length!==1)return;
+    var el=scr(e.target);if(!el)return;
+    var t=e.touches[0];
+    ts={el:el,x:t.clientX,y:t.clientY,tot:0,i0:Math.round(pages.scrollLeft/pages.clientWidth)};
+    if(el===pages)pages.style.scrollSnapType='none';
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!ts)return;
+    var t=e.touches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;
+    ts.x=t.clientX;ts.y=t.clientY;ts.tot+=dy;
+    var el=ts.el;
+    if(el.scrollWidth>el.clientWidth)el.scrollLeft-=dy;
+    if(el.scrollHeight>el.clientHeight)el.scrollTop+=dx;
+    e.preventDefault();
+  },{passive:false});
+  function tend(){
+    if(ts&&ts.el===pages){
+      var w=pages.clientWidth,n=pages.children.length,i=Math.round(pages.scrollLeft/w);
+      if(Math.abs(ts.tot)>40)i=Math.max(0,Math.min(n-1,ts.i0+(ts.tot<0?1:-1)));
+      pages.style.scrollSnapType='';
+      pages.scrollTo({left:i*w,behavior:'smooth'});
+    }
+    ts=null;
+  }
+  document.addEventListener('touchend',tend);document.addEventListener('touchcancel',tend);
+
+  // Mode édition : les déplacements du doigt doivent être tournés aussi
+  var ed=null;
+  document.addEventListener('pointerdown',function(ev){
+    ed=null;
+    if(!window.FL||!B.classList.contains('edit'))return;
+    var e=ev.target.closest('[data-eid]');if(!e||ev.target.closest('#edbar'))return;
+    var l=(S.layout||{})[e.dataset.eid]||{};
+    ed={e:e,id:e.dataset.eid,sx:ev.clientX,sy:ev.clientY,ox:l.x||0,oy:l.y||0};
+  },true);
+  document.addEventListener('pointermove',function(ev){
+    if(!ed||!window.FL)return;
+    ev.stopImmediatePropagation();
+    var dx=ev.clientY-ed.sy,dy=-(ev.clientX-ed.sx);
+    var x=ed.ox+dx,y=ed.oy+dy;
+    if(S.snap!==0){x=Math.round(x/10)*10;y=Math.round(y/10)*10}
+    var l=S.layout[ed.id]||(S.layout[ed.id]={x:0,y:0,s:1,h:0});
+    l.x=x;l.y=y;ed.e.style.translate=x+'px '+y+'px';
+  },true);
+  document.addEventListener('pointerup',function(){ed=null},true);
+
+  // Réglage dans les Réglages
+  var wr=document.getElementById('segWake').closest('.row');
+  var row=document.createElement('div');row.className='row';
+  row.innerHTML='<span>Forcer le paysage</span><div class="seg" id="segLand"><button data-v="1">Oui</button><button data-v="0">Non</button></div>';
+  wr.parentNode.insertBefore(row,wr.nextSibling);
+  var sl=document.getElementById('segLand');
+  function syncL(){sl.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',S.land===b.dataset.v)})}
+  sl.addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    S.land=b.dataset.v;save();syncL();fl();
+  });
+  syncL();fl();
+})();
+</script>
 </body>
 </html>
