@@ -571,5 +571,117 @@ var _oi3=openIn;openIn=function(k){
 var _cv=closeView;closeView=function(){var n=document.getElementById('navv');if(n)n.classList.remove('on');_cv()};
 hb.onclick=closeView;
 </script>
+<!-- ===== MODE ÉDITION : à coller juste avant </body> (après ton <script> existant) ===== -->
+<style>
+body.edit [data-eid]{outline:2px dashed rgba(255,255,255,.75);outline-offset:3px;touch-action:none!important;cursor:grab}
+body.edit [data-eid].sel{outline:3px solid var(--accent);cursor:grabbing}
+body.edit [data-eid].hid{opacity:.3}
+[data-eid].hid{visibility:hidden}
+body.edit [data-eid].hid{visibility:visible}
+body.edit .page{overflow:visible}
+#edbar{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:18px;background:rgba(20,22,30,.9);color:#fff;font-size:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);max-width:96vw;flex-wrap:wrap;justify-content:center}
+body.edit #edbar{display:flex}
+#edbar button{border:0;border-radius:12px;padding:9px 12px;font-size:15px;font-weight:600;color:#fff;background:rgba(255,255,255,.16);cursor:pointer}
+#edbar button.on{background:var(--accent)}
+#edbar .ok{background:#1db954}
+#edbar .rs{background:#ff3b30}
+#edlbl{min-width:70px;text-align:center;opacity:.85}
+</style>
+<div id="edbar">
+  <span id="edlbl">Touche un élément</span>
+  <button onclick="edScale(-.1)">−</button>
+  <button onclick="edScale(.1)">+</button>
+  <button onclick="edHide()">Masquer</button>
+  <button id="edsn" onclick="edSnap()">Aimant</button>
+  <button class="rs" onclick="edReset()">Réinit.</button>
+  <button class="ok" onclick="edOff()">Terminé</button>
+</div>
+<script>
+(function(){
+  if(!S.layout)S.layout={};
+  var LY=S.layout, sel=null, snap=S.snap!==0;
+
+  function tag(){
+    document.querySelectorAll('#dash .card').forEach(function(e,i){e.dataset.eid='card'+i});
+    var t=document.querySelector('#dock .t');if(t)t.dataset.eid='time';
+    document.querySelectorAll('#dock .stack .ic').forEach(function(e,i){e.dataset.eid='dock'+i});
+    var h=document.querySelector('#dock > .ic');if(h)h.dataset.eid='home';
+    document.querySelectorAll('#grid .app').forEach(function(e){e.dataset.eid='app:'+e.textContent.trim()});
+  }
+  function apply(){
+    tag();
+    document.querySelectorAll('[data-eid]').forEach(function(e){
+      var l=LY[e.dataset.eid]||{};
+      e.style.translate=(l.x||l.y)?(l.x||0)+'px '+(l.y||0)+'px':'';
+      e.style.scale=l.s&&l.s!==1?l.s:'';
+      e.classList.toggle('hid',!!l.h);
+    });
+  }
+  function L(id){return LY[id]||(LY[id]={x:0,y:0,s:1,h:0})}
+  function label(){document.getElementById('edlbl').textContent=sel?sel.dataset.eid.replace('app:','').replace('card','Carte ').replace('dock','Dock ').replace('time','Heure').replace('home','Accueil'):'Touche un élément'}
+  function pick(e){if(sel)sel.classList.remove('sel');sel=e;if(sel)sel.classList.add('sel');label()}
+
+  // Re-applique la disposition quand la grille est recréée
+  var _rg=renderGrid;renderGrid=function(){_rg();apply();if(document.body.classList.contains('edit'))tag()};
+
+  // Bloque les clics normaux en mode édition
+  document.addEventListener('click',function(ev){
+    if(!document.body.classList.contains('edit'))return;
+    if(ev.target.closest('#edbar'))return;
+    ev.preventDefault();ev.stopPropagation();
+  },true);
+
+  // Glisser-déposer libre
+  var drag=null;
+  document.addEventListener('pointerdown',function(ev){
+    if(!document.body.classList.contains('edit'))return;
+    var e=ev.target.closest('[data-eid]');if(!e||ev.target.closest('#edbar'))return;
+    ev.preventDefault();pick(e);
+    var l=L(e.dataset.eid);
+    drag={e:e,l:l,sx:ev.clientX,sy:ev.clientY,ox:l.x||0,oy:l.y||0,id:ev.pointerId};
+    try{e.setPointerCapture(ev.pointerId)}catch(x){}
+  },true);
+  document.addEventListener('pointermove',function(ev){
+    if(!drag||ev.pointerId!==drag.id)return;
+    var x=drag.ox+ev.clientX-drag.sx,y=drag.oy+ev.clientY-drag.sy;
+    if(snap){x=Math.round(x/10)*10;y=Math.round(y/10)*10}
+    drag.l.x=x;drag.l.y=y;
+    drag.e.style.translate=x+'px '+y+'px';
+  });
+  function up(){if(drag){drag=null;save()}}
+  document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
+
+  window.edScale=function(d){
+    if(!sel)return;var l=L(sel.dataset.eid);
+    l.s=Math.max(.4,Math.min(2.5,Math.round(((l.s||1)+d)*10)/10));
+    sel.style.scale=l.s;save();
+  };
+  window.edHide=function(){
+    if(!sel)return;var l=L(sel.dataset.eid);l.h=l.h?0:1;
+    sel.classList.toggle('hid',!!l.h);save();
+  };
+  window.edSnap=function(){snap=!snap;S.snap=snap?1:0;save();document.getElementById('edsn').classList.toggle('on',snap)};
+  window.edReset=function(){
+    if(!confirm('Remettre toute la disposition par défaut ?'))return;
+    Object.keys(LY).forEach(function(k){delete LY[k]});
+    save();apply();
+  };
+  window.edOn=function(){
+    closeSheet();closeView();
+    document.body.classList.add('edit');tag();pick(null);
+    document.getElementById('edsn').classList.toggle('on',snap);
+    pages.scrollTo({left:0});
+  };
+  window.edOff=function(){document.body.classList.remove('edit');pick(null);save()};
+
+  // Bouton dans les Réglages
+  var done=document.querySelector('#panel > .big:last-child');
+  var b=document.createElement('button');b.className='big';b.style.cssText='width:100%;margin-top:14px;background:#ff9500';
+  b.textContent='✏️ Mode édition (placer les éléments)';b.onclick=edOn;
+  done.parentNode.insertBefore(b,done);
+
+  apply();
+})();
+</script>
 </body>
 </html>
