@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Apple CarPlay</title>
+<meta name="claude:search" content="Interface d’accueil façon Apple CarPlay pour téléphone en paysage dans une voiture : horloge, date, météo, raccourcis vers Plans, Waze, Google Maps, Spotify et téléphone, applis affichées au choix, lecteur Spotify et lecteur de musique intégrés, mode jour et nuit, fond d’écran au choix.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Juke Play">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg1:#e9edf5;--bg2:#cfd8ea;--card:rgba(255,255,255,.72);--ink:#14161c;--sub:#5c6372;--line:rgba(0,0,0,.08);--accent:#0a84ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#0c0e14;--bg2:#1b2236;--card:rgba(40,44,58,.72);--ink:#f4f5f8;--sub:#9aa1b3;--line:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--bg1:#0c0e14;--bg2:#1b2236;--card:rgba(40,44,58,.72);--ink:#f4f5f8;--sub:#9aa1b3;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;margin:0;overflow:hidden;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg1)}
+#wall{position:fixed;inset:0;background:linear-gradient(145deg,var(--bg1),var(--bg2));transition:background .6s}
+#wall[data-w="2"]{background:radial-gradient(120% 120% at 20% 10%,#3b2a7a,#0f1a3a 60%,#05070f)}
+#wall[data-w="3"]{background:linear-gradient(160deg,#ff9a6b,#c8446f 55%,#3b1d5c)}
+#wall[data-w="4"]{background:linear-gradient(160deg,#0e3b2f,#0b1d1a 70%)}
+#app{position:relative;height:100%;display:flex;padding:max(10px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));gap:14px}
+#dock{width:92px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0}
+#dock .t{font-size:22px;font-weight:600;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.35)}
+:root:not([data-theme="dark"]) #wall:not([data-w]) ~ #app #dock .t{color:var(--ink);text-shadow:none}
+#dock .stack{display:flex;flex-direction:column;gap:12px}
+.ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:32px;border:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .15s}
+.ic:active{transform:scale(.92)}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#pages{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:22px}
+#pages::-webkit-scrollbar{display:none}
+.page{flex:none;width:100%;scroll-snap-align:start;padding:2px;overflow-y:auto;scrollbar-width:none}
+input{-webkit-user-select:text;user-select:text}
+#main{position:relative}
+#view{position:absolute;inset:0;display:none;flex-direction:column;gap:10px;padding:14px;z-index:3;overflow:hidden;color:var(--ink);background:var(--card);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);border:1px solid var(--line);border-radius:22px}
+#view.on{display:flex}
+.vr{display:flex;gap:8px}
+.vr input{flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg1);color:var(--ink);font-size:16px}
+#sf{flex:1;min-height:0;display:flex}
+#sf iframe{width:100%;height:100%;border:0;border-radius:14px}
+#tl{flex:1;overflow:auto}
+.pl{display:flex;gap:10px;justify-content:center}
+.pb{width:56px;height:44px;border:0;border-radius:14px;background:var(--line);color:var(--ink);font-size:20px;cursor:pointer}
+html,body{overscroll-behavior:none;touch-action:manipulation}
+#wall,#wall[data-w]{background-size:220% 220%;animation:drift 28s ease-in-out infinite alternate}
+.ic svg{width:62%;height:62%;display:block}
+.app,#dock .ic{animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both}
+.card{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+#dash .card:nth-child(2){animation-delay:.08s}
+#dash .card:nth-child(3){animation-delay:.16s}
+#view.on{animation:slideIn .35s cubic-bezier(.2,.8,.2,1)}
+.eq{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:6px}
+.eq i{width:3px;height:4px;border-radius:2px;background:#1db954}
+body.playing .eq i{animation:eq .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:.2s}
+.eq i:nth-child(3){animation-delay:.4s}
+#splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(120% 120% at 30% 20%,#1b2a55,#05070f);color:#fff;text-align:center;transition:opacity .6s,transform .6s}
+#splash.out{opacity:0;transform:scale(1.08);pointer-events:none}
+.sp-c{position:relative;z-index:1}
+.sp-logo{font-size:72px;animation:float 3s ease-in-out infinite}
+#splash h1{margin:8px 0 6px;font-size:34px;font-weight:600;letter-spacing:-.02em}
+#splash p{margin:0;color:#aab3cc;font-size:17px;line-height:1.5}
+#splash small{font-size:13px;opacity:.8}
+.sp-ring{position:absolute;width:220px;height:220px;border-radius:50%;border:2px solid rgba(90,170,255,.5);animation:ring 3s ease-out infinite}
+.sp-ring.r2{animation-delay:1.5s}
+@keyframes drift{from{background-position:0% 0%}to{background-position:100% 100%}}
+@keyframes pop{from{opacity:0;transform:scale(.5) translateY(16px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes slideIn{from{opacity:0;transform:translateY(26px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes eq{to{height:12px}}
+@keyframes ring{from{transform:scale(.5);opacity:.9}to{transform:scale(2.6);opacity:0}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#dash{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:1fr 1fr;gap:14px;height:100%}
+.card{background:var(--card);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid var(--line);border-radius:24px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.card h3{margin:0;font-size:15px;font-weight:600;color:var(--sub)}
+#clock{font-size:clamp(34px,9vh,60px);font-weight:300;letter-spacing:-.04em;line-height:1}
+#date{font-size:18px;color:var(--sub);text-transform:capitalize}
+#temp{font-size:clamp(28px,7vh,44px);font-weight:300}
+#wdesc{font-size:16px;color:var(--sub)}
+.big{border:0;border-radius:16px;padding:14px;font-size:18px;font-weight:600;color:#fff;background:var(--accent);cursor:pointer}
+.big:active{transform:scale(.97)}
+.big.alt{background:#1db954}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 12px;align-content:center;min-height:100%;padding:6px 10px}
+.app{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#fff;font-size:15px;font-weight:500;text-shadow:0 1px 5px rgba(0,0,0,.45)}
+.app .ic{width:84px;height:84px;border-radius:21px;font-size:42px}
+:root:not([data-theme="dark"]) #wall:not([data-w]) ~ #app .app{color:var(--ink);text-shadow:none}
+#dots{display:flex;justify-content:center;gap:8px;padding:8px 0 0}
+#dots i{width:8px;height:8px;border-radius:4px;background:#fff;opacity:.4;transition:all .25s}
+#dots i.on{opacity:1;width:22px}
+#sheet{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.45);z-index:5}
+#sheet.open{display:grid}
+#panel{max-height:88vh;overflow-y:auto;width:min(520px,92%);background:var(--bg1);border-radius:26px;padding:22px;border:1px solid var(--line);color:var(--ink)}
+#panel h2{margin:0 0 14px;font-size:22px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+.seg{display:flex;gap:8px}
+.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:12px;font-size:15px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff;border-color:transparent}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw.on{outline:3px solid var(--accent)}
+@media (max-height:380px){#dock{width:78px}.ic{width:54px;height:54px;font-size:26px}.app .ic{width:70px;height:70px}}
+@media (orientation:portrait){#app{flex-direction:column-reverse}#dock{width:auto;flex-direction:row}#dock .stack{flex-direction:row}#dash{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="wall"></div>
+<div id="splash" onclick="start()"><div class="sp-ring"></div><div class="sp-ring r2"></div><div class="sp-c"><div class="sp-logo">▶️</div><h1>Apple CarPlay</h1><p id="sphint">Touche l’écran pour démarrer</p></div></div>
+<div id="app">
+  <div id="dock">
+    <div class="t" id="mini">--:--</div>
+    <div class="stack">
+      <button class="ic" style="background:linear-gradient(#5ac8fa,#0a84ff)" onclick="go('maps://')" aria-label="Plans">🧭</button>
+      <button class="ic" style="background:linear-gradient(#5be07a,#1db954)" onclick="go('spotify://')" aria-label="Spotify">🎧</button>
+      <button class="ic" style="background:linear-gradient(#6df08a,#27c24c)" onclick="go('tel:')" aria-label="Téléphone">📞</button>
+      <button class="ic" style="background:rgba(71, 71, 71, 0.733)" onclick="openSheet('settings:')" aria-label="Paramètre">⚙️</button>
+    </div>
+    <button class="ic" style="background:rgba(120,125,140,.55)" onclick="openSheet()" aria-label="Paramètre">⚙️</button>
+  </div>
+  <div id="main">
+    <div id="pages">
+      <div class="page"><div id="dash">
+        <div class="card" style="grid-row:span 2;background:linear-gradient(135deg,rgba(90,200,250,.25),rgba(10,132,255,.15)),repeating-linear-gradient(35deg,transparent 0 38px,var(--line) 38px 41px),repeating-linear-gradient(125deg,transparent 0 52px,var(--line) 52px 55px),var(--card)"><h3>Plans</h3><button class="big" onclick="go('maps://')">Où allez-vous ?</button></div>
+        <div class="card"><h3>Lecture en cours<span class="eq"><i></i><i></i><i></i></span></h3><div><div id="npt" style="font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Rien en lecture</div><div id="npa" style="color:var(--sub);font-size:15px;margin-bottom:8px">Ouvre Spotify ou le lecteur</div><div class="pl"><button class="pb" onclick="prevT()">⏮</button><button class="pb" onclick="toggleP()">⏯</button><button class="pb" onclick="nextT()">⏭</button></div></div></div>
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><div><div id="clock">--:--</div><div id="date"></div></div><div style="text-align:right"><div id="temp">–</div><div id="wdesc">Recherche…</div></div></div></div>
+        
+        
+      </div></div>
+      <div class="page"><div id="grid"></div></div>
+    </div>
+    <div id="view"></div>
+    <div id="dots"><i class="on"></i><i></i></div>
+  </div>
+</div>
+<div id="sheet" onclick="if(event.target===this)closeSheet()">
+  <div id="panel">
+    <h2>Réglages</h2>
+    <div class="row"><span>Affichage</span><div class="seg" id="segTheme"><button data-v="auto">Auto</button><button data-v="light">Jour</button><button data-v="dark">Nuit</button></div></div>
+    <div class="row"><span>Fond d’écran</span><div class="seg" id="segWall"></div></div>
+    <div class="row"><span>Navigation par défaut</span><div class="seg" id="segNav"><button data-v="maps">Plans</button><button data-v="waze">Waze</button><button data-v="gmaps">Google Maps</button></div></div>
+    <div class="row"><span>Garder l’écran allumé</span><div class="seg" id="segWake"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+    <div style="margin:14px 0 8px">Applis affichées</div>
+    <div class="seg" id="appList" style="flex-wrap:wrap"></div>
+    <div class="row" style="margin-top:14px"><input id="cn" placeholder="Nom" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px"><input id="cu" placeholder="monapp://" autocapitalize="off" autocorrect="off" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px"><button class="big" style="padding:10px 14px" onclick="addCustom()">Ajouter</button></div>
+    <button class="big" style="width:100%;margin-top:8px" onclick="closeSheet()">Terminé</button>
+  </div>
+</div>
+<script>
+var APPS=[
+ {n:'Plans',e:'🧭',c:'#5ac8fa,#0a84ff',u:'maps://'},
+ {n:'Waze',e:'🚗',c:'#6ad0f5,#2a8fd8',u:'waze://'},
+ {n:'Google Maps',e:'📍',c:'#7be495,#1a9a4a',u:'comgooglemaps://'},
+ {n:'Spotify',e:'🎧',c:'#5be07a,#1db954',u:'spotify://'},
+ {n:'Téléphone',e:'📞',c:'#6df08a,#27c24c',u:'tel:'},
+ {n:'Messages',e:'💬',c:'#7af09a,#2fcf55',u:'sms:'},
+ {n:'Musique',e:'🎵',c:'#ff7a8a,#fa2d48',u:'music://'},
+ {n:'Podcasts',e:'🎙️',c:'#c68cff,#8e3df0',u:'podcasts://'}
+];
+var S={theme:'auto',wall:'0',nav:'maps',wake:'1',show:null,custom:[]};
+try{var raw=localStorage.getItem('jukeplay');if(raw){S=Object.assign(S,JSON.parse(raw))}}catch(e){}
+function save(){try{localStorage.setItem('jukeplay',JSON.stringify(S))}catch(e){}}
+function go(u){
+  if(u==='spotify://'){openIn('spotify');return}
+  if(u==='#player'){openIn('player');return}
+  if(u==='#settings'){openSheet();return}
+  if(u==='maps://'){u={maps:'maps://',waze:'waze://',gmaps:'comgooglemaps://'}[S.nav]}
+  location.href=u;
+}
+var LOGO={
+ 'Spotify':['#121212','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1ed760"/><g fill="none" stroke="#121212" stroke-linecap="round"><path d="M5.3 9.1c4.6-1.4 9.6-1 13.7 1.5" stroke-width="2"/><path d="M6.1 12.5c3.9-1.1 7.9-.7 11.3 1.3" stroke-width="1.7"/><path d="M7 15.6c3.1-.9 6.1-.6 9 1" stroke-width="1.4"/></g></svg>'],
+ 'Plans':['linear-gradient(#5be0a0,#1fa3ff)','<svg viewBox="0 0 24 24"><path d="M12 2.5L19.5 21 12 17 4.5 21z" fill="#fff"/></svg>'],
+ 'Waze':['#33ccff','<svg viewBox="0 0 24 24"><path d="M12 3C7 3 3.5 6.4 3.5 10.6c0 2 .8 3.8 2.1 5.2-.3 1.2-.9 2-1.6 2.6 1.6.2 3-.3 4-1 1 .4 2 .6 3 .6 5 0 8.5-3.4 8.5-7.4S17 3 12 3z" fill="#fff"/><circle cx="9.3" cy="10" r="1.1" fill="#222"/><circle cx="14.7" cy="10" r="1.1" fill="#222"/><path d="M9 13c1.8 1.3 4.2 1.3 6 0" fill="none" stroke="#222" stroke-width="1.1" stroke-linecap="round"/></svg>'],
+ 'Google Maps':['#ffffff','<svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5 5 8.9c0 5 7 12.6 7 12.6s7-7.6 7-12.6C19 5 15.9 2 12 2z" fill="#ea4335"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>'],
+ 'Téléphone':['linear-gradient(#6df08a,#27c24c)','<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" fill="#fff"/></svg>'],
+ 'Messages':['linear-gradient(#7af09a,#2fcf55)','<svg viewBox="0 0 24 24"><ellipse cx="12" cy="11" rx="9" ry="7.5" fill="#fff"/><path d="M6 17l-1.5 4 5-2.5z" fill="#fff"/></svg>'],
+ 'Musique':['linear-gradient(#ff7a8a,#fa2d48)','<svg viewBox="0 0 24 24"><path d="M9 17V6l10-2v11" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="2.4" fill="#fff"/><circle cx="17" cy="15.5" r="2.4" fill="#fff"/></svg>'],
+ 'YouTube':['#ffffff','<svg viewBox="0 0 24 24"><rect x="2" y="5.5" width="20" height="13" rx="4" fill="#ff0000"/><path d="M10 9l5.5 3-5.5 3z" fill="#fff"/></svg>']
+};
+var EXTRA=[
+ {n:'YouTube',e:'▶️',c:'#ff7b7b,#e00000',u:'youtube://'},
+ {n:'Deezer',e:'🎶',c:'#b48cff,#6a2cf0',u:'deezer://'},
+ {n:'Shazam',e:'🔎',c:'#5ac8fa,#0a84ff',u:'shazam://'},
+ {n:'WhatsApp',e:'🟢',c:'#6df08a,#1c9c3f',u:'whatsapp://'},
+ {n:'Telegram',e:'✈️',c:'#6ad0f5,#2a8fd8',u:'tg://'},
+ {n:'Calendrier',e:'📅',c:'#ff9f7a,#ff3b30',u:'calshow://'},
+ {n:'Mail',e:'✉️',c:'#7ac8ff,#0a84ff',u:'mailto:'}
+];
+var ALL=APPS.concat([{n:'Lecteur',e:'💽',c:'#ff9a6b,#ff3b30',u:'#player'},{n:'Réglages',e:'⚙️',c:'#aab0c0,#6b7280',u:'#settings'}],EXTRA);
+if(!S.show)S.show=APPS.map(function(a){return a.n});
+if(!S.custom)S.custom=[];
+if(!S.v2){S.v2=1;S.show.push('Lecteur','Réglages');save()}
+var grid=document.getElementById('grid');
+function allApps(){return ALL.concat(S.custom.map(function(c){return {n:c.n,e:'🔗',c:'#8e94a8,#5c6372',u:c.u}}))}
+function renderGrid(){
+  var list=allApps();
+  grid.innerHTML='';
+  list.filter(function(a){return S.show.indexOf(a.n)>-1}).forEach(function(a){
+    var d=document.createElement('a');d.className='app';d.href='#';
+    d.onclick=function(ev){ev.preventDefault();go(a.u)};
+    var lg=LOGO[a.n];d.style.animationDelay=(grid.children.length*45)+'ms';
+    d.innerHTML='<span class="ic" style="background:'+(lg?lg[0]:'linear-gradient('+a.c+')')+'">'+(lg?lg[1]:a.e)+'</span>'+a.n;
+    grid.appendChild(d);
+  });
+  var box=document.getElementById('appList');box.innerHTML='';
+  list.forEach(function(a){
+    var b=document.createElement('button');b.textContent=a.e+' '+a.n;
+    b.className=S.show.indexOf(a.n)>-1?'on':'';
+    b.onclick=function(){toggleApp(a.n)};box.appendChild(b);
+  });
+}
+function toggleApp(n){var i=S.show.indexOf(n);if(i>-1)S.show.splice(i,1);else S.show.push(n);save();renderGrid()}
+function addCustom(){
+  var n=document.getElementById('cn').value.trim(),u=document.getElementById('cu').value.trim();
+  if(!n||!u||/^(javascript|data):/i.test(u))return;
+  if(u.indexOf(':')<0)u+='://';
+  S.custom.push({n:n,u:u});S.show.push(n);
+  document.getElementById('cn').value='';document.getElementById('cu').value='';
+  save();renderGrid();
+}
+renderGrid();
+function tick(){
+  var n=new Date(),h=n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('clock').textContent=h;
+  document.getElementById('mini').textContent=h;
+  document.getElementById('date').textContent=n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  if(S.theme==='auto'){var hr=n.getHours();document.documentElement.setAttribute('data-theme',(hr>=19||hr<7)?'dark':'light')}
+}
+function applyTheme(){
+  var r=document.documentElement;
+  if(S.theme==='auto')tick();else r.setAttribute('data-theme',S.theme);
+  var w=document.getElementById('wall');
+  if(S.wall==='0')w.removeAttribute('data-w');else w.setAttribute('data-w',S.wall);
+  document.querySelectorAll('.seg').forEach(function(seg){
+    var key={segTheme:'theme',segNav:'nav',segWake:'wake'}[seg.id];
+    if(!key)return;
+    seg.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',S[key]===b.dataset.v)});
+  });
+  document.querySelectorAll('#segWall .sw').forEach(function(s){s.classList.toggle('on',S.wall===s.dataset.v)});
+}
+['segTheme','segNav','segWake'].forEach(function(id){
+  var key={segTheme:'theme',segNav:'nav',segWake:'wake'}[id];
+  document.getElementById(id).addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    S[key]=b.dataset.v;save();applyTheme();if(key==='wake')wake();
+  });
+});
+var swc=['transparent','#3b2a7a','#c8446f','#0e3b2f'];
+swc.forEach(function(c,i){
+  var s=document.createElement('div');s.className='sw';s.dataset.v=String(i);
+  s.style.background=i===0?'linear-gradient(145deg,#e9edf5,#1b2236)':c;
+  s.onclick=function(){S.wall=String(i);save();applyTheme()};
+  document.getElementById('segWall').appendChild(s);
+});
+function openSheet(){document.getElementById('sheet').classList.add('open')}
+function closeSheet(){document.getElementById('sheet').classList.remove('open')}
+var wl=null;
+function wake(){
+  try{
+    if(S.wake==='1'&&navigator.wakeLock){navigator.wakeLock.request('screen').then(function(l){wl=l}).catch(function(){})}
+    else if(wl){wl.release();wl=null}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')wake()});
+var pages=document.getElementById('pages'),dots=document.querySelectorAll('#dots i');
+pages.addEventListener('scroll',function(){
+  var i=Math.round(pages.scrollLeft/pages.clientWidth);
+  dots.forEach(function(d,k){d.classList.toggle('on',k===i)});
+});
+var WM={0:'Ciel dégagé',1:'Plutôt dégagé',2:'Éclaircies',3:'Couvert',45:'Brouillard',48:'Brouillard givrant',51:'Bruine',61:'Pluie faible',63:'Pluie',65:'Forte pluie',71:'Neige faible',73:'Neige',75:'Forte neige',80:'Averses',95:'Orage'};
+function weather(){
+  var t=document.getElementById('temp'),d=document.getElementById('wdesc');
+  function fail(){t.textContent='–';d.textContent='Météo indisponible ici'}
+  if(!navigator.geolocation){fail();return}
+  navigator.geolocation.getCurrentPosition(function(p){
+    fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.coords.latitude+'&longitude='+p.coords.longitude+'&current=temperature_2m,weather_code')
+    .then(function(r){return r.json()}).then(function(j){
+      t.textContent=Math.round(j.current.temperature_2m)+'°';
+      d.textContent=WM[j.current.weather_code]||'Variable';
+    }).catch(fail);
+  },fail,{timeout:8000});
+}
+try{
+  var cv=document.createElement('canvas');cv.width=cv.height=180;
+  var cx=cv.getContext('2d'),g=cx.createLinearGradient(0,0,180,180);
+  g.addColorStop(0,'#1b2236');g.addColorStop(1,'#0a84ff');
+  cx.fillStyle=g;cx.fillRect(0,0,180,180);
+  cx.font='100px serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('🚗',90,98);
+  var lk=document.createElement('link');lk.rel='apple-touch-icon';lk.href=cv.toDataURL('image/png');
+  document.head.appendChild(lk);
+}catch(e){}
+function closeView(){document.getElementById('view').classList.remove('on');pages.scrollTo({left:0,behavior:'smooth'})}
+function openSpApp(){location.href='spotify://'}
+function spUrl(s){var m=/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]+)/.exec(s||'');return m?'https://open.spotify.com/embed/'+m[1]+'/'+m[2]+'?utm_source=generator&theme=0':''}
+function showSp(){
+  var inp=document.getElementById('sl'),f=document.getElementById('sf'),u=spUrl(inp.value);
+  if(!u){f.innerHTML='<p style="color:var(--sub)">Colle le lien d’une playlist ou d’un album Spotify (Partager, puis Copier le lien).</p>';return}
+  S.sp=inp.value;save();
+  f.innerHTML='<iframe src="'+u+'" allow="autoplay; clipboard-write; encrypted-media; fullscreen"></iframe>';
+}
+function openIn(k){
+  var v=document.getElementById('view');v.classList.add('on');
+  if(k==='spotify'){
+    v.innerHTML='<div class="vr"><input id="sl" placeholder="Lien Spotify (playlist, album…)" autocapitalize="off" autocorrect="off"><button class="big alt" onclick="showSp()">Lire</button></div><div id="sf"></div><button class="big" onclick="openSpApp()">Ouvrir l’appli Spotify</button>';
+    document.getElementById('sl').value=S.sp||'';showSp();
+  }else{
+    v.innerHTML='<label class="big" style="text-align:center">Choisir des morceaux<input type="file" accept="audio/*" multiple style="display:none" onchange="loadQ(this.files)"></label><div id="tl"></div><div class="pl"><button class="pb" onclick="prevT()">⏮</button><button class="pb" onclick="toggleP()">⏯</button><button class="pb" onclick="nextT()">⏭</button></div>';
+    renderTL();
+  }
+}
+var AU=new Audio(),Q=[],qi=0;
+function renderTL(){var t=document.getElementById('tl');if(!t)return;t.innerHTML='';Q.forEach(function(f,i){var d=document.createElement('div');d.textContent=f.name.replace(/\.[^.]+$/,'');d.style.cssText='padding:8px 4px;border-bottom:1px solid var(--line)'+(i===qi?';font-weight:600;color:var(--accent)':'');d.onclick=function(){qi=i;playQ()};t.appendChild(d)})}
+function setNP(t,a){document.getElementById('npt').textContent=t;document.getElementById('npa').textContent=a;try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:a});navigator.mediaSession.setActionHandler('nexttrack',nextT);navigator.mediaSession.setActionHandler('previoustrack',prevT)}}catch(e){}}
+function playQ(){var f=Q[qi];if(!f)return;AU.src=URL.createObjectURL(f);AU.play().catch(function(){});setNP(f.name.replace(/\.[^.]+$/,''),'Ma musique');renderTL()}
+function loadQ(fl){Q=Array.prototype.slice.call(fl);qi=0;playQ()}
+function nextT(){if(!Q.length)return;qi=(qi+1)%Q.length;playQ()}
+function prevT(){if(!Q.length)return;qi=(qi-1+Q.length)%Q.length;playQ()}
+function toggleP(){if(!Q.length){openIn('spotify');return}if(AU.paused)AU.play();else AU.pause()}
+AU.onended=nextT;
+var hb=document.querySelector('#dock > .ic');hb.textContent='🏠';hb.setAttribute('aria-label','Accueil');hb.onclick=closeView;
+['Plans','Spotify','Téléphone'].forEach(function(n,i){var b=document.querySelectorAll('#dock .stack .ic')[i],l=LOGO[n];if(b&&l){b.style.background=l[0];b.innerHTML=l[1]}});
+var standalone=window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+if(!standalone){document.getElementById('sphint').innerHTML='Touche pour démarrer<br><small>Pour le plein écran : Partager, puis « Sur l’écran d’accueil », et lance l’icône.</small>'}
+function start(){
+  var s=document.getElementById('splash');s.classList.add('out');setTimeout(function(){s.style.display='none'},700);
+  try{var e=document.documentElement,rf=e.requestFullscreen||e.webkitRequestFullscreen;if(rf){var p=rf.call(e);if(p&&p.catch)p.catch(function(){})}}catch(x){}
+  try{screen.orientation.lock('landscape').catch(function(){})}catch(x){}
+  wake();
+}
+AU.onplay=function(){document.body.classList.add('playing')};
+AU.onpause=function(){document.body.classList.remove('playing')};
+tick();setInterval(tick,1000);applyTheme();wake();weather();
+/* ===== Compte Spotify (API officielle, connexion PKCE) ===== */
+var CID=S.cid||'',RU=location.origin+location.pathname,SP={playing:false},_oi=openIn,_t=toggleP,_n=nextT,_p=prevT;
+function b64u(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function spLogin(){
+  var v=b64u(crypto.getRandomValues(new Uint8Array(48)));
+  var h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
+  try{localStorage.setItem('sp_v',v)}catch(e){}
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:CID,response_type:'code',redirect_uri:RU,code_challenge_method:'S256',code_challenge:b64u(h),scope:'user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private'});
+}
+async function spTok(body){
+  var r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(Object.assign({client_id:CID},body))});
+  var j=await r.json();if(!j.access_token)throw j;
+  S.at=j.access_token;S.rt=j.refresh_token||S.rt;S.exp=Date.now()+j.expires_in*1000-60000;save();
+}
+async function spApi(path,opt){
+  if(S.rt&&Date.now()>(S.exp||0))await spTok({grant_type:'refresh_token',refresh_token:S.rt});
+  opt=opt||{};opt.headers={Authorization:'Bearer '+S.at,'Content-Type':'application/json'};
+  var r=await fetch('https://api.spotify.com/v1'+path,opt);
+  if(r.status===204)return null;
+  return r.json().catch(function(){return null});
+}
+function spGo(){S.cid=document.getElementById('cid').value.trim();CID=S.cid;if(!CID)return;save();spLogin()}
+function spMsg(t){var m=document.getElementById('spme');if(m)m.textContent=t}
+function spView(){
+  var v=document.getElementById('view');v.classList.add('on');
+  if(!S.rt){
+    v.innerHTML='<div style="overflow:auto"><b>Relier ton compte Spotify</b><p style="color:var(--sub);font-size:14px;line-height:1.5">1. Sur developer.spotify.com/dashboard, crée une appli gratuite.<br>2. Ajoute ce lien comme « Redirect URI » : <code id="ru"></code><br>3. Colle ici son Client ID.</p><div class="vr"><input id="cid" placeholder="Client ID" autocapitalize="off" autocorrect="off"><button class="big alt" onclick="spGo()">Connexion</button></div><button class="big" style="margin-top:10px" onclick="_oi(\'spotify\')">Continuer sans compte</button></div>';
+    document.getElementById('ru').textContent=RU;document.getElementById('cid').value=CID;return;
+  }
+  v.innerHTML='<div id="spme" style="font-weight:600;font-size:15px"></div><div id="spl" style="flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;align-content:start"></div><button class="big" onclick="openSpApp()">Ouvrir l’appli Spotify</button>';
+  spApi('/me').then(function(m){spMsg('Compte : '+((m&&m.display_name)||'Spotify'))}).catch(function(){spMsg('Connexion expirée : reconnecte-toi.');S.rt=null;save()});
+  spApi('/me/playlists?limit=40').then(function(j){
+    var g=document.getElementById('spl');if(!g)return;
+    ((j&&j.items)||[]).forEach(function(p){
+      if(!p)return;
+      var d=document.createElement('div');d.style.cssText='cursor:pointer;font-size:13px;text-align:center';
+      if(p.images&&p.images[0]){var im=new Image();im.src=p.images[0].url;im.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block';d.appendChild(im)}
+      else{var ph=document.createElement('div');ph.style.cssText='aspect-ratio:1;border-radius:12px;background:var(--line)';d.appendChild(ph)}
+      var t=document.createElement('div');t.textContent=p.name;t.style.cssText='margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';d.appendChild(t);
+      d.onclick=function(){spApi('/me/player/play',{method:'PUT',body:JSON.stringify({context_uri:p.uri})}).then(function(r){
+        if(r&&r.error)spMsg(r.error.reason==='NO_ACTIVE_DEVICE'?'Ouvre l’appli Spotify, lance un titre une fois, puis réessaie.':'La lecture à distance demande Spotify Premium.');
+        else setTimeout(spPoll,800)})};
+      g.appendChild(d);
+    });
+  }).catch(function(){});
+}
+function spPoll(){
+  if(!S.rt||Q.length)return;
+  spApi('/me/player').then(function(j){
+    if(!j||!j.item)return;
+    SP.playing=!!j.is_playing;document.body.classList.toggle('playing',SP.playing);
+    setNP(j.item.name,(j.item.artists||[]).map(function(a){return a.name}).join(', '));
+  }).catch(function(){});
+}
+openIn=function(k){if(k==='spotify'){spView();return}_oi(k)};
+toggleP=function(){if(S.rt&&!Q.length){spApi('/me/player/'+(SP.playing?'pause':'play'),{method:'PUT'}).then(function(){setTimeout(spPoll,500)});return}_t()};
+nextT=function(){if(S.rt&&!Q.length){spApi('/me/player/next',{method:'POST'}).then(function(){setTimeout(spPoll,700)});return}_n()};
+prevT=function(){if(S.rt&&!Q.length){spApi('/me/player/previous',{method:'POST'}).then(function(){setTimeout(spPoll,700)});return}_p()};
+(async function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('code')&&CID){await spTok({grant_type:'authorization_code',code:q.get('code'),redirect_uri:RU,code_verifier:localStorage.getItem('sp_v')||''});history.replaceState(null,'',RU)}
+    if(S.rt){spPoll();setInterval(spPoll,3000)}
+  }catch(e){}
+})();
+/* ===== Spotify lu dans la page + GPS intégré ===== */
+function spEmbed(uri){
+  var m=/^spotify:(playlist|album|track|artist|show):([A-Za-z0-9]+)$/.exec(uri||'');if(!m)return;
+  var v=document.getElementById('view');
+  v.innerHTML='<button class="big" style="align-self:flex-start;padding:8px 14px" onclick="spView()">‹ Playlists</button><div id="sf"></div>';
+  document.getElementById('sf').innerHTML='<iframe src="https://open.spotify.com/embed/'+m[1]+'/'+m[2]+'?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen"></iframe>';
+}
+function spView(){
+  var v=document.getElementById('view');v.classList.add('on');
+  if(!S.rt){
+    v.innerHTML='<div style="overflow:auto"><b>Relier ton compte Spotify</b><p style="color:var(--sub);font-size:14px;line-height:1.5">1. Sur developer.spotify.com/dashboard, crée une appli gratuite.<br>2. Ajoute ce lien comme « Redirect URI » : <code id="ru"></code><br>3. Colle ici son Client ID.</p><div class="vr"><input id="cid" placeholder="Client ID" autocapitalize="off" autocorrect="off"><button class="big alt" onclick="spGo()">Connexion</button></div><button class="big" style="margin-top:10px" onclick="_oi(\'spotify\')">Continuer sans compte</button></div>';
+    document.getElementById('ru').textContent=RU;document.getElementById('cid').value=CID;return;
+  }
+  v.innerHTML='<div id="spme" style="font-weight:600;font-size:15px"></div><div id="spl" style="flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;align-content:start"></div>';
+  spApi('/me').then(function(m){spMsg('Compte : '+((m&&m.display_name)||'Spotify'))}).catch(function(){spMsg('Connexion expirée : reconnecte-toi.');S.rt=null;save()});
+  spApi('/me/playlists?limit=40').then(function(j){
+    var g=document.getElementById('spl');if(!g)return;
+    ((j&&j.items)||[]).forEach(function(p){
+      if(!p)return;
+      var d=document.createElement('div');d.style.cssText='cursor:pointer;font-size:13px;text-align:center';
+      if(p.images&&p.images[0]){var im=new Image();im.src=p.images[0].url;im.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block';d.appendChild(im)}
+      else{var ph=document.createElement('div');ph.style.cssText='aspect-ratio:1;border-radius:12px;background:var(--line)';d.appendChild(ph)}
+      var t=document.createElement('div');t.textContent=p.name;t.style.cssText='margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';d.appendChild(t);
+      d.onclick=function(){spEmbed(p.uri)};
+      g.appendChild(d);
+    });
+  }).catch(function(){});
+}
+var NV={map:null,me:null,route:null,steps:[],si:0,dest:null,watch:null,mk:null,line:null,dm:null,said:-1};
+(function(){var st=document.createElement('style');st.textContent='#nvmap{flex:1;min-height:0;border-radius:14px;overflow:hidden}:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}';document.head.appendChild(st)})();
+function loadLeaflet(cb){
+  if(window.L){cb();return}
+  var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(l);
+  var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=cb;document.head.appendChild(s);
+}
+function dist(a,b){var R=6371000,r=Math.PI/180,dx=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),dy=(b[0]-a[0])*r;return R*Math.sqrt(dx*dx+dy*dy)}
+function nvBar(t){var b=document.getElementById('nbar');if(b)b.textContent=t}
+function navView(){
+  var v=document.getElementById('view');v.classList.add('on');
+  v.innerHTML='<div style="display:flex;gap:10px;flex:1;min-height:0"><div style="width:42%;display:flex;flex-direction:column;gap:8px;min-height:0"><div class="vr"><input id="nq" placeholder="Où allez-vous ?" autocapitalize="off"><button class="big" style="padding:10px 12px" onclick="nvSearch()">OK</button></div><div id="nres" style="flex:1;overflow:auto;font-size:14px"></div><div id="nbar" style="font-weight:600;font-size:17px;line-height:1.3"></div><button class="big" id="nwz" style="display:none;padding:10px" onclick="nvWaze()">Ouvrir dans Waze</button></div><div id="nvmap"></div></div>';
+  loadLeaflet(nvInit);
+}
+function nvInit(){
+  if(NV.map){NV.map.remove();NV.map=null}
+  NV.mk=null;NV.line=null;NV.dm=null;
+  NV.map=L.map('nvmap',{zoomControl:false}).setView([46.6,2.4],6);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(NV.map);
+  if(NV.watch==null&&navigator.geolocation){NV.watch=navigator.geolocation.watchPosition(nvPos,function(){nvBar('Autorise la localisation pour Juke Play')},{enableHighAccuracy:true,maximumAge:2000})}
+  if(NV.me)nvPos({coords:{latitude:NV.me[0],longitude:NV.me[1]}});
+  if(NV.route)nvDraw();
+}
+function nvPos(p){
+  var c=p.coords;NV.me=[c.latitude,c.longitude];
+  if(!NV.map)return;
+  if(!NV.mk){NV.mk=L.circleMarker(NV.me,{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1}).addTo(NV.map);if(!NV.route)NV.map.setView(NV.me,15)}else NV.mk.setLatLng(NV.me);
+  if(NV.steps.length){NV.map.panTo(NV.me);nvStep()}
+}
+function nvSearch(){
+  var q=document.getElementById('nq').value.trim();if(!q)return;
+  var r=document.getElementById('nres');r.textContent='Recherche…';
+  var u='https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=fr&q='+encodeURIComponent(q);
+  if(NV.me)u+='&viewbox='+(NV.me[1]-1)+','+(NV.me[0]+1)+','+(NV.me[1]+1)+','+(NV.me[0]-1);
+  fetch(u).then(function(x){return x.json()}).then(function(j){
+    r.innerHTML='';
+    if(!j.length){r.textContent='Aucun résultat';return}
+    j.forEach(function(p){var d=document.createElement('div');d.textContent=p.display_name;d.style.cssText='padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer';d.onclick=function(){nvGo(parseFloat(p.lat),parseFloat(p.lon))};r.appendChild(d)});
+  }).catch(function(){r.textContent='Recherche indisponible'});
+}
+function nvTxt(s){
+  var m=s.maneuver,mod={left:'à gauche','slight left':'légèrement à gauche','sharp left':'franchement à gauche',right:'à droite','slight right':'légèrement à droite','sharp right':'franchement à droite',uturn:'demi-tour'}[m.modifier]||'';
+  var rue=s.name?' sur '+s.name:'';
+  if(m.type==='depart')return 'Démarrez'+rue;
+  if(m.type==='arrive')return 'Vous êtes arrivé';
+  if(m.type==='roundabout'||m.type==='rotary')return 'Au rond-point, sortie '+(m.exit||'')+rue;
+  if(m.modifier==='straight'||!mod)return 'Continuez'+rue;
+  return 'Tournez '+mod+rue;
+}
+function nvGo(lat,lon){
+  if(!NV.me){nvBar('Position inconnue : autorise la localisation');return}
+  NV.dest=[lat,lon];
+  var u='https://router.project-osrm.org/route/v1/driving/'+NV.me[1]+','+NV.me[0]+';'+lon+','+lat+'?overview=full&geometries=geojson&steps=true';
+  fetch(u).then(function(x){return x.json()}).then(function(j){
+    if(!j.routes||!j.routes[0]){nvBar('Aucun itinéraire');return}
+    NV.route=j.routes[0];NV.steps=[];NV.said=-1;
+    NV.route.legs[0].steps.forEach(function(s){NV.steps.push({t:nvTxt(s),p:[s.maneuver.location[1],s.maneuver.location[0]]})});
+    document.getElementById('nres').textContent=Math.round(NV.route.distance/1000)+' km · '+Math.round(NV.route.duration/60)+' min';
+    document.getElementById('nwz').style.display='block';
+    nvDraw();nvStep(true);
+  }).catch(function(){nvBar('Itinéraire indisponible')});
+}
+function nvDraw(){
+  if(!NV.map||!NV.route)return;
+  if(NV.line)NV.map.removeLayer(NV.line);if(NV.dm)NV.map.removeLayer(NV.dm);
+  NV.line=L.geoJSON(NV.route.geometry,{style:{color:'#0a84ff',weight:7,opacity:.9}}).addTo(NV.map);
+  NV.dm=L.marker(NV.dest).addTo(NV.map);
+  NV.map.fitBounds(NV.line.getBounds(),{padding:[20,20]});
+}
+function nvStep(first){
+  if(!NV.steps.length||!NV.me)return;
+  if(first)NV.si=Math.min(1,NV.steps.length-1);
+  while(NV.si<NV.steps.length-1&&dist(NV.me,NV.steps[NV.si].p)<30)NV.si++;
+  var s=NV.steps[NV.si],d=Math.round(dist(NV.me,s.p));
+  nvBar(s.t+' · '+(d>=1000?(d/1000).toFixed(1)+' km':d+' m'));
+  if(d<200&&NV.said!==NV.si){NV.said=NV.si;try{var u=new SpeechSynthesisUtterance(s.t);u.lang='fr-FR';speechSynthesis.speak(u)}catch(e){}}
+}
+function nvWaze(){if(NV.dest)location.href='https://waze.com/ul?ll='+NV.dest[0]+','+NV.dest[1]+'&navigate=yes'}
+var _oi2=openIn;openIn=function(k){if(k==='nav'){navView();return}_oi2(k)};
+var _go=go;go=function(u){if(u==='maps://'||u==='waze://'||u==='comgooglemaps://'){openIn('nav');return}_go(u)};
+/* ===== GPS : trajet persistant, carte qui glisse ===== */
+(function(){var st=document.createElement('style');st.textContent=
+'#navv{position:absolute;inset:0;display:none;z-index:3;overflow:hidden;color:var(--ink);background:var(--card);-webkit-backdrop-filter:blur(28px);backdrop-filter:blur(28px);border:1px solid var(--line);border-radius:22px}'+
+'#navv.on{display:block;animation:slideIn .35s cubic-bezier(.2,.8,.2,1)}'+
+'#nvmapwrap{position:absolute;top:14px;bottom:14px;right:14px;left:calc(42% + 10px);border-radius:16px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.3);transition:left .65s cubic-bezier(.77,0,.18,1)}'+
+'#navv.trip #nvmapwrap{left:14px}'+
+'#navv #nvmap{position:absolute;inset:0;flex:none;border-radius:0}'+
+'#nvhud{position:absolute;inset:0;z-index:1000;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:10px}'+
+'#navv:not(.trip) #nvhud{display:none}'+
+'#nbar{pointer-events:auto;align-self:stretch;background:rgba(20,22,30,.82);color:#fff;padding:10px 14px;border-radius:14px;font-weight:600;font-size:17px;line-height:1.3}'+
+'#nbar:empty{visibility:hidden}'+
+'#nend{pointer-events:auto;align-self:flex-end;background:#ff3b30;padding:10px 18px}';
+document.head.appendChild(st)})();
+function ensureNav(){
+  var n=document.getElementById('navv');if(n)return n;
+  n=document.createElement('div');n.id='navv';
+  n.innerHTML='<div id="nvside" style="position:absolute;top:14px;bottom:14px;left:14px;width:calc(42% - 14px);display:flex;flex-direction:column;gap:8px;min-height:0"><div class="vr"><input id="nq" placeholder="Où allez-vous ?" autocapitalize="off"><button class="big" style="padding:10px 12px" onclick="nvSearch()">OK</button></div><div id="nres" style="flex:1;overflow:auto;font-size:14px"></div><button class="big" id="nwz" style="display:none;padding:12px" onclick="nvStart()">Commencer mon trajet</button></div><div id="nvmapwrap"><div id="nvmap"></div><div id="nvhud"><div id="nbar"></div><button class="big" id="nend" onclick="nvEnd()">Terminer le trajet</button></div></div>';
+  document.getElementById('main').insertBefore(n,document.getElementById('dots'));
+  return n;
+}
+function initNavMap(){
+  NV.map=L.map('nvmap',{zoomControl:false}).setView([46.6,2.4],6);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(NV.map);
+  NV.mk=null;NV.line=null;NV.dm=null;
+  if(NV.watch==null&&navigator.geolocation){NV.watch=navigator.geolocation.watchPosition(nvPos,function(){nvBar('Autorise la localisation pour Juke Play')},{enableHighAccuracy:true,maximumAge:2000})}
+  if(NV.me)nvPos({coords:{latitude:NV.me[0],longitude:NV.me[1]}});
+}
+function navView(){
+  var n=ensureNav();
+  document.getElementById('view').classList.remove('on');
+  n.classList.add('on');
+  loadLeaflet(function(){
+    if(!NV.map)initNavMap();
+    setTimeout(function(){NV.map.invalidateSize();if(NV.trip&&NV.me)NV.map.setView(NV.me,NV.map.getZoom())},60);
+  });
+}
+function nvPos(p){
+  var c=p.coords;NV.me=[c.latitude,c.longitude];
+  if(!NV.map)return;
+  if(!NV.mk){NV.mk=L.circleMarker(NV.me,{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1}).addTo(NV.map);if(!NV.route)NV.map.setView(NV.me,15)}else NV.mk.setLatLng(NV.me);
+  if(NV.steps.length){nvStep();if(NV.trip)NV.map.panTo(NV.me)}
+}
+function nvAnimResize(){var t0=Date.now();(function f(){if(NV.map)NV.map.invalidateSize({animate:false});if(Date.now()-t0<750)requestAnimationFrame(f)})()}
+function nvStart(){
+  if(!NV.route)return;
+  NV.trip=true;
+  document.getElementById('navv').classList.add('trip');
+  nvAnimResize();
+  setTimeout(function(){if(NV.me)NV.map.setView(NV.me,16);nvStep(true)},720);
+  wake();
+}
+function nvEnd(){
+  NV.trip=false;NV.route=null;NV.steps=[];NV.said=-1;NV.dest=null;
+  try{speechSynthesis.cancel()}catch(e){}
+  if(NV.line){NV.map.removeLayer(NV.line);NV.line=null}
+  if(NV.dm){NV.map.removeLayer(NV.dm);NV.dm=null}
+  document.getElementById('navv').classList.remove('trip');
+  document.getElementById('nres').innerHTML='';document.getElementById('nq').value='';
+  document.getElementById('nwz').style.display='none';
+  nvBar('');nvAnimResize();
+  setTimeout(function(){if(NV.me)NV.map.setView(NV.me,15)},720);
+}
+var _oi3=openIn;openIn=function(k){
+  if(k!=='nav'){var n=document.getElementById('navv');if(n)n.classList.remove('on')}
+  _oi3(k);
+};
+var _cv=closeView;closeView=function(){var n=document.getElementById('navv');if(n)n.classList.remove('on');_cv()};
+hb.onclick=closeView;
+</script>
+</body>
+</html>
